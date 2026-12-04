@@ -1,0 +1,4 @@
+build/
+mac/.build/
+.claude/
+.DS_Store

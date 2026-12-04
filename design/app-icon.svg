@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 .92 0 0 0 0 .86 0 0 0 1.4 -.72"/></filter>
+    <clipPath id="sq"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+  </defs>
+  <g clip-path="url(#sq)">
+    <rect x="100" y="100" width="824" height="824" fill="#B5392B"/>
+    <rect x="100" y="100" width="824" height="824" filter="url(#n)" opacity=".18"/>
+    <g transform="translate(512 545) scale(1.18) translate(-591 -380)">
+      <path d="M493,136 Q503,131 502,124 C496,70 662,64 654,122 Q654,131 664,133" fill="none" stroke="#151110" stroke-width="15" stroke-linecap="round"/>
+      <path d="M310,302 Q400,326 468,356 L442,165 Q500,250 578,290 Q636,236 685,152 Q690,260 700,346 Q790,322 872,278 C850,342 802,420 760,482 C712,552 642,588 592,588 C540,588 482,524 452,456 C420,392 362,334 310,302 Z" fill="#151110"/>
+      <path d="M420,430 C402,432 386,452 390,474 C394,494 416,494 420,476 M406,438 C399,450 399,464 405,476" fill="none" stroke="#E9A23B" stroke-width="8" stroke-linecap="round"/>
+      <ellipse cx="535" cy="435" rx="28" ry="56" fill="#EEE8E0"/>
+      <ellipse cx="630" cy="433" rx="32" ry="56" fill="#EEE8E0"/>
+    </g>
+  </g>
+</svg>

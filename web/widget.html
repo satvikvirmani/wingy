@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="wingy.css">
+<style>
+  /* The window is 1.42× taller than Wingy: the top part is headroom for the lyric bubble.
+     Keep HEADROOM in sync with Stage.headroom in mac/Sources/Wingy/Stage.swift. */
+  :root { --char: calc(100% / 1.42); }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; -webkit-user-select: none; user-select: none; cursor: default; }
+  #w { position: absolute; left: 0; right: 0; bottom: 0; height: var(--char); }
+  /* thin light rim + soft shadow so the black silhouette reads on dark wallpapers too */
+  #w svg { filter: drop-shadow(0 0 1.6px rgba(255, 244, 232, .85)) drop-shadow(0 10px 12px rgba(0, 0, 0, .35)); }
+  #lyric { position: absolute; left: 4px; right: 4px; top: 4px; bottom: calc(var(--char) * .955); }
+</style>
+</head>
+<body>
+<div id="lyric" class="lyric-wrap"></div>
+<div id="w"></div>
+<script src="wingy.js"></script>
+<script>
+  window.W = new Wingy(document.getElementById('w'), { act: 'idle', bubble: document.getElementById('lyric') });
+  if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.ready) webkit.messageHandlers.ready.postMessage('ok');
+</script>
+</body>
+</html>
