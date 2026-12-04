@@ -1,5 +1,4 @@
 import AppKit
-import AVFoundation
 import WebKit
 
 /// A borderless, transparent, always-on-top panel that never steals focus.
@@ -18,12 +17,6 @@ final class Stage: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     let web: WKWebView
     private var ready = false
     private var pending: [String] = []
-    private let voice = AVSpeechSynthesizer()
-    private lazy var squeakyVoice: AVSpeechSynthesisVoice? = {
-        let all = AVSpeechSynthesisVoice.speechVoices()
-        for name in ["Junior", "Bubbles", "Samantha"] { if let v = all.first(where: { $0.name == name }) { return v } }
-        return AVSpeechSynthesisVoice(language: "en-US")
-    }()
 
     init(size: CGSize) {
         panel = WingyPanel(contentRect: NSRect(origin: .zero, size: size),
@@ -41,12 +34,10 @@ final class Stage: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
 
         let config = WKWebViewConfiguration()
         config.suppressesIncrementalRendering = true
-        config.mediaTypesRequiringUserActionForPlayback = []   // sound effects can play without a click
         web = WKWebView(frame: NSRect(origin: .zero, size: size), configuration: config)
         super.init()
 
         config.userContentController.add(self, name: "ready")
-        config.userContentController.add(self, name: "say")
         web.setValue(false, forKey: "drawsBackground")
         web.underPageBackgroundColor = .clear
         web.navigationDelegate = self
@@ -63,26 +54,10 @@ final class Stage: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        if message.name == "say", let text = message.body as? String {
-            speak(text)
-            return
-        }
         guard message.name == "ready" else { return }
         ready = true
         pending.forEach { web.evaluateJavaScript($0, completionHandler: nil) }
         pending.removeAll()
-    }
-
-    /// Wingy's voice: a high-pitched, quick little squeak.
-    private func speak(_ text: String) {
-        guard text.count <= 40 else { return }
-        if voice.isSpeaking { voice.stopSpeaking(at: .immediate) }
-        let u = AVSpeechUtterance(string: text)
-        u.voice = squeakyVoice
-        u.pitchMultiplier = 1.9
-        u.rate = 0.56
-        u.volume = 0.55
-        voice.speak(u)
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
@@ -102,12 +77,5 @@ final class Stage: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             dir.deleteLastPathComponent()
         }
         return URL(fileURLWithPath: fm.currentDirectoryPath).appendingPathComponent("web")
-    }
-
-    static func designBoard() -> URL? {
-        let fm = FileManager.default
-        if let res = Bundle.main.resourceURL?.appendingPathComponent("design/wingy-board.html"), fm.fileExists(atPath: res.path) { return res }
-        let local = webDirectory().deletingLastPathComponent().appendingPathComponent("design/wingy-board.html")
-        return fm.fileExists(atPath: local.path) ? local : nil
     }
 }

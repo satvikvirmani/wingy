@@ -13,12 +13,6 @@
 	<key>LSMinimumSystemVersion</key><string>13.0</string>
 	<key>LSUIElement</key><true/>
 	<key>NSHighResolutionCapable</key><true/>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Only used when you turn on Chat buddy: Wingy listens so it can join the conversation. Audio is transcribed on this Mac and never saved or sent.</string>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Only used when you turn on Chat buddy. Speech is recognised on-device; Wingy refuses to run if on-device recognition isn't available.</string>
-	<key>NSAppTransportSecurity</key>
-	<dict><key>NSAllowsLocalNetworking</key><true/></dict>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Wingy checks which browser tab is open (like YouTube) and whether Spotify or Music is playing, so it can join in. Nothing leaves your Mac.</string>
 </dict>

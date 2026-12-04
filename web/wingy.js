@@ -1,6 +1,6 @@
 /*!
  * Wingy — character rig + behaviour engine.
- * One file drives both the desktop widget (web/widget.html) and the motion sheet (design/board.html).
+ * Drives the desktop widget (web/widget.html).
  *
  * Public API (what the macOS host calls):
  *   W.setActivity('idle'|'watching'|'music'|'coding'|'working'|'browsing'|'chatting'|'gaming'|'meeting'|'sleeping')
@@ -10,6 +10,7 @@
  *   W.sing('a lyric line', ms)    // speech-bubble karaoke for one line; W.sing(null) hides it
  *   W.look(x, y)                  // -1..1, where the cursor is relative to Wingy's face
  *   W.setVelocity(vx, vy)         // window velocity in pt/s, tilts the body while flying
+ *   W.setPaused(true|false)       // freeze everything while hidden
  */
 (function (global) {
   'use strict';
@@ -76,12 +77,11 @@
   <clipPath id="wh${id}"><path d="${HEAD}"/></clipPath>
   <radialGradient id="gt${id}"><stop offset="0" class="gs-tv"/><stop offset=".55" class="gs-tv" stop-opacity=".45"/><stop offset="1" class="gs-tv" stop-opacity="0"/></radialGradient>
   <radialGradient id="gs${id}"><stop offset="0" class="gs-sc"/><stop offset=".6" class="gs-sc" stop-opacity=".4"/><stop offset="1" class="gs-sc" stop-opacity="0"/></radialGradient>
-  <filter id="wb${id}" x="-40%" y="-120%" width="180%" height="340%"><feGaussianBlur stdDeviation="10"/></filter>
 </defs>
 <g class="w-tilt"><g class="w-react">
   <g class="w-rig">
     <g class="w-halo-wrap"><g class="w-halo">
-      <path class="halo-glow" d="${HALO}" filter="url(#wb${id})"/>
+      <path class="halo-glow" d="${HALO}"/>
       <path class="halo" d="${HALO}"/>
     </g></g>
     <g class="w-body">
@@ -221,94 +221,13 @@
 </svg>`;
   }
 
-  // ---------------- sound: a tiny synth + a squeaky voice, no audio files ----------------
-  const Sfx = {
-    ctx: null,
-    master: null,
-    init() {
-      if (!this.ctx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return null;
-        this.ctx = new AC();
-        this.master = this.ctx.createGain();
-        this.master.gain.value = 0.2;
-        this.master.connect(this.ctx.destination);
-      }
-      if (this.ctx.state === 'suspended') this.ctx.resume();
-      return this.ctx;
-    },
-    tone(f0, f1, dur, { type = 'triangle', at = 0, vol = 1, vib = 0 } = {}) {
-      const c = this.init(); if (!c) return;
-      const t = c.currentTime + at;
-      const o = c.createOscillator(), g = c.createGain();
-      o.type = type;
-      o.frequency.setValueAtTime(f0, t);
-      o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
-      if (vib) {
-        const l = c.createOscillator(), lg = c.createGain();
-        l.frequency.value = 16; lg.gain.value = vib;
-        l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + dur);
-      }
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g).connect(this.master);
-      o.start(t); o.stop(t + dur + 0.03);
-    },
-    noise(dur, { at = 0, f0 = 800, f1 = 3000, vol = 0.4 } = {}) {
-      const c = this.init(); if (!c) return;
-      const t = c.currentTime + at, len = Math.ceil(c.sampleRate * dur);
-      const buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
-      src.buffer = buf; bp.type = 'bandpass'; bp.Q.value = 1.2;
-      bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      src.connect(bp).connect(g).connect(this.master);
-      src.start(t); src.stop(t + dur + 0.03);
-    },
-    play(name, vol = 1) {
-      const v = (x) => x * vol;
-      switch (name) {
-        case 'pop': this.tone(300, 1200, 0.09, { type: 'sine', vol: v(0.7) }); break;
-        case 'boing': this.tone(170, 520, 0.34, { type: 'sine', vib: 45, vol: v(0.9) }); break;
-        case 'chirp': this.tone(600, 1300, 0.12, { vol: v(0.7) }); this.tone(900, 1700, 0.14, { at: 0.13, vol: v(0.7) }); break;
-        case 'yippee': this.tone(700, 1000, 0.11, { vol: v(0.8) }); this.tone(1100, 1650, 0.24, { at: 0.12, vib: 60, vol: v(0.8) }); break;
-        case 'giggle': for (let i = 0; i < 5; i++) this.tone(1050 - i * 60, 900 - i * 60, 0.07, { at: i * 0.085, type: 'square', vol: v(0.25) }); break;
-        case 'laugh': for (let i = 0; i < 6; i++) this.tone(820 - i * 45, 700 - i * 45, 0.09, { at: i * 0.11, type: 'triangle', vib: 30, vol: v(0.7) }); break;
-        case 'gasp': this.tone(480, 1400, 0.13, { type: 'sine', vol: v(0.8) }); this.noise(0.13, { f0: 2000, f1: 4200, vol: v(0.2) }); break;
-        case 'uhoh': this.tone(700, 660, 0.13, { vol: v(0.8) }); this.tone(520, 470, 0.24, { at: 0.17, vol: v(0.8) }); break;
-        case 'tada': this.tone(660, 660, 0.1, { type: 'square', vol: v(0.25) }); this.tone(990, 990, 0.3, { at: 0.11, type: 'square', vol: v(0.25), vib: 20 }); break;
-        case 'ding': this.tone(1568, 1568, 0.5, { type: 'sine', vol: v(0.5) }); this.tone(2093, 2093, 0.5, { type: 'sine', vol: v(0.25), at: 0.02 }); break;
-        case 'aww': this.tone(900, 560, 0.55, { type: 'sine', vib: 25, vol: v(0.8) }); break;
-        case 'wobble': this.tone(520, 300, 0.75, { type: 'sine', vib: 120, vol: v(0.8) }); break;
-        case 'hmm': this.tone(300, 430, 0.35, { vib: 10, vol: v(0.8) }); break;
-        case 'yawn': this.tone(620, 210, 0.95, { type: 'sine', vib: 8, vol: v(0.7) }); break;
-        case 'snore': this.tone(95, 70, 0.9, { type: 'sawtooth', vol: v(0.15) }); this.noise(0.9, { f0: 300, f1: 650, vol: v(0.12) }); break;
-        case 'whoosh': this.noise(0.38, { f0: 400, f1: 3600, vol: v(0.35) }); break;
-        case 'shutter': this.noise(0.05, { f0: 3000, f1: 5000, vol: v(0.5) }); this.noise(0.06, { at: 0.08, f0: 2500, f1: 4000, vol: v(0.4) }); break;
-        case 'nom': for (let i = 0; i < 3; i++) this.tone(330, 260, 0.08, { at: i * 0.12, type: 'square', vol: v(0.22) }); break;
-        case 'woo': this.tone(480, 1500, 0.42, { vib: 50, vol: v(0.8) }); break;
-        default: break;
-      }
-    },
-  };
-
-  /** Mood → [synth sound, words Wingy may squeak]. Music moods stay silent so they don't clash with your song. */
-  const MOOD_SOUND = {
-    happy: ['yippee', ['yippee!', 'yay!', 'hehe!']], wink: ['giggle', ['hehe!']], love: ['aww', ['aww!', 'ooh!']],
-    surprised: ['gasp', ['eek!', 'whoa!']], dizzy: ['wobble', ['whoaaa!']], curious: ['hmm', ['hmm?', 'ooh?']],
-    laugh: ['laugh', ['hahaha!', 'hehehe!']], idea: ['ding', ['ooh!', 'aha!']], bug: ['uhoh', ['uh-oh!']], fixed: ['tada', ['ta-da!']],
-    excited: ['woo', ['woo-hoo!', 'yippee!']], yawn: ['yawn', []], stretch: ['yawn', ['mmmh!']], jolt: ['gasp', ['huh?!']],
-    yum: ['nom', ['yum!', 'nom nom!']], wow: ['chirp', ['wow!', 'ooh!']], camera: ['shutter', []], cheer: ['woo', ['goal!', 'woo-hoo!']],
-    scared: ['gasp', ['eek!']], aww: ['aww', ['aww!']], combo: ['chirp', []], held: ['boing', ['whoa!', 'wheee!']],
-  };
-
+  /** Animation frame rates: lively moments, calm activities, asleep. */
+  const FPS = { lively: 30, calm: 20, asleep: 10 };
   let uid = 0;
 
   class Wingy {
     constructor(el, opts = {}) {
-      this.o = Object.assign({ act: 'idle', music: false, mood: null, static: false, still: false, bubble: null, genre: null, pointer: false, clickable: false, eyes: null, blink: null, viewBox: '100 20 1000 800' }, opts);
+      this.o = Object.assign({ act: 'idle', music: false, mood: null, static: false, still: false, bubble: null, genre: null, eyes: null, blink: null, viewBox: '100 20 1000 800' }, opts);
       this.el = el;
       this.id = ++uid;
       this._timers = new Set();
@@ -342,28 +261,7 @@
       if (!this.o.static) {
         this._blinkLoop();
         this._tickId = setInterval(() => this._tick(), 200);
-        this._frame();
-      }
-      if (this.o.pointer) {
-        this._onPtr = (e) => {
-          const r = this.svg.getBoundingClientRect();
-          const cx = r.left + r.width * 0.482, cy = r.top + r.height * 0.5175;
-          const dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy) || 1, s = Math.min(1, d / 260);
-          this.look((dx / d) * s, (dy / d) * s);
-        };
-        window.addEventListener('pointermove', this._onPtr);
-      }
-      if (this.o.clickable) {
-        let clicks = [];
-        el.style.cursor = 'grab';
-        el.addEventListener('pointerdown', () => { this._pressT = this._later(() => this.hold(true), 220); });
-        el.addEventListener('pointerup', () => {
-          clearTimeout(this._pressT);
-          if (this.mood === 'held') { this.hold(false); this.react('happy', 1000); return; }
-          const now = performance.now();
-          clicks = clicks.filter((t) => now - t < 700).concat(now);
-          if (clicks.length >= 3) { this.react('love', 1800); clicks = []; } else this.react(Math.random() < 0.3 ? 'wink' : 'happy', 1100);
-        });
+        this._startClock();
       }
     }
 
@@ -381,7 +279,6 @@
       if (!opt.silent && !this.o.static) {
         this._puff();
         this._popProps(a);
-        if (a === 'sleeping') this._later(() => this.sfx('snore'), 900); else this.sfx('pop');
         if (prev === 'sleeping' || prev === 'drowsy') this._later(() => this.react(Math.random() < 0.5 ? 'stretch' : 'surprised', 1300), 250);
       }
       this._syncPhones(hadPhones, opt.silent);
@@ -414,16 +311,7 @@
      * Show one lyric line in the speech bubble, words lighting up as they are sung.
      * `ms` is how long until the next line. Pass null to hide the bubble.
      */
-    /** Chat reply in the bubble (no music note). */
-    talk(text, ms = 3000) { this.sing(text, ms, { talk: true }); }
-
-    /** Chat buddy state: off | starting | listening | thinking | speaking. */
-    setChat(state) {
-      if (!state || state === 'off') delete this.el.dataset.chat; else this.el.dataset.chat = state;
-      if (state === 'thinking' && !this.o.static) this.spawn('text', 780, 200, { text: '…', size: 90, dy: -30, dx: 0, rot: 0, dur: 1500 });
-    }
-
-    sing(text, ms = 3000, opt = {}) {
+    sing(text, ms = 3000) {
       const wrap = this.o.bubble;
       clearTimeout(this._singT);
       (this._wordT || []).forEach(clearTimeout);
@@ -434,15 +322,13 @@
         delete this.el.dataset.singing;
         return;
       }
-      if (!opt.talk) this.el.dataset.singing = '1';
+      this.el.dataset.singing = '1';
       const bubble = document.createElement('div');
-      bubble.className = opt.talk ? 'lyric-bubble talk' : 'lyric-bubble';
-      if (!opt.talk) {
-        const note = document.createElement('span');
-        note.className = 'note';
-        note.textContent = '♪';
-        bubble.appendChild(note);
-      }
+      bubble.className = 'lyric-bubble';
+      const note = document.createElement('span');
+      note.className = 'note';
+      note.textContent = '♪';
+      bubble.appendChild(note);
       const words = String(text).split(/\s+/).filter(Boolean);
       const spans = words.map((w, i) => {
         const sp = document.createElement('span');
@@ -456,9 +342,9 @@
       wrap.classList.remove('on');
       void wrap.offsetWidth;
       wrap.classList.add('on');
-      const spread = opt.talk ? ms * 0.85 : Math.min(ms * 0.72, 3200);
+      const spread = Math.min(ms * 0.72, 3200);
       spans.forEach((sp, i) => this._wordT.push(this._later(() => sp.classList.add('lit'), (i * spread) / Math.max(1, spans.length))));
-      if (!opt.talk && Math.random() < 0.6) this.spawn('text', rand(470, 710), 70, { text: pick(['♪', '♫']), dx: rand(-80, 80), dy: -rand(80, 140), size: 48, cls: 'gold', dur: 1500 });
+      if (Math.random() < 0.6) this.spawn('text', rand(470, 710), 70, { text: pick(['♪', '♫']), dx: rand(-80, 80), dy: -rand(80, 140), size: 48, cls: 'gold', dur: 1500 });
       this._singT = this._later(() => this.sing(null), ms + 1500);
     }
 
@@ -470,7 +356,6 @@
       this.el.dataset.mood = mood;
       this._updateEyes();
       this._moodFx(mood);
-      this._moodSound(mood);
       if (ms > 0) this._moodT = this._later(() => this._clearMood(), ms);
     }
 
@@ -487,23 +372,14 @@
 
     setVelocity(vx, vy) { this.vel.x = +vx || 0; this.vel.y = +vy || 0; }
 
-    /** Sound mode on/off (off by default). */
-    setSound(on) { this.soundOn = !!on; if (on) Sfx.init(); }
-
-    /** Play one synth sound by name (pop, boing, whoosh, yippee…) if sound is on. */
-    sfx(name) { if (this._canSound()) Sfx.play(name, this._quiet() ? 0.45 : 1); }
-
-    /** Squeak a word ("yoo-hoo!") if sound is on. */
-    say(text) {
-      if (!this._canSound() || this._quiet() || !text) return;
-      this._lastWord = performance.now();
-      const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.say;
-      if (h) { h.postMessage(String(text)); return; }
-      if (window.speechSynthesis) {
-        const u = new SpeechSynthesisUtterance(String(text));
-        u.pitch = 2; u.rate = 1.2; u.volume = 0.6;
-        speechSynthesis.cancel(); speechSynthesis.speak(u);
-      }
+    /** Stop all animation work while Wingy is hidden (and start it again). */
+    setPaused(on) {
+      on = !!on;
+      if (on === !!this._paused || this.o.static) return;
+      this._paused = on;
+      this.el.classList.toggle('is-paused', on);
+      if (on) { clearInterval(this._clock); clearInterval(this._tickId); }
+      else { this._tickId = setInterval(() => this._tick(), 200); this._startClock(); }
     }
 
     blink() {
@@ -515,8 +391,8 @@
     destroy() {
       this._dead = true;
       clearInterval(this._tickId);
+      clearInterval(this._clock);
       this._timers.forEach(clearTimeout);
-      if (this._onPtr) window.removeEventListener('pointermove', this._onPtr);
     }
 
     // ---------------- internals ----------------
@@ -524,23 +400,6 @@
       const t = setTimeout(() => { this._timers.delete(t); if (!this._dead) fn(); }, ms);
       this._timers.add(t);
       return t;
-    }
-
-    _canSound() { return this.soundOn && !this.o.static && !this._dead && this.act !== 'meeting'; }
-    /** Music is playing: no words, softer sounds. */
-    _quiet() { return this._phonesOn(); }
-
-    _moodSound(mood) {
-      const entry = MOOD_SOUND[mood];
-      if (!entry || !this._canSound()) return;
-      const now = performance.now();
-      if (now - (this._lastSfx || 0) < 1100) return;
-      this._lastSfx = now;
-      Sfx.play(entry[0], this._quiet() ? 0.45 : 1);
-      const words = entry[1];
-      if (words.length && now - (this._lastWord || 0) > 6000 && Math.random() < 0.7) {
-        this._later(() => this.say(pick(words)), 120);
-      }
     }
 
     _clearMood() {
@@ -564,7 +423,6 @@
       void this.svg.getBoundingClientRect();
       if (now) {
         d.don = '1';
-        this._later(() => this.sfx('boing'), 550);
         this._updateEyes();
         this._later(() => {
           delete d.don;
@@ -617,7 +475,6 @@
     _runEvent() {
       if (this.mood) return;
       switch (this.act) {
-        case 'sleeping': this.sfx('snore'); break;
         case 'coding':
           if (Math.random() < 0.55) { this.react('bug', 1100); this._later(() => this.react('fixed', 1300), 1250); }
           else this.react('idea', 1500);
@@ -687,6 +544,38 @@
       if (performance.now() > this._nextEvent) { this._runEvent(); this._scheduleEvent(); }
     }
 
+    /** Frame rate for what Wingy is doing right now. */
+    _fps() {
+      const flying = Math.hypot(this.vel.x, this.vel.y) > 120;
+      if (this.mood || flying || this._phonesOn() || this.el.dataset.don || this.el.dataset.doff || this.el.dataset.singing) return FPS.lively;
+      if (this.act === 'sleeping' || this.act === 'drowsy') return FPS.asleep;
+      return FPS.calm;
+    }
+
+    /**
+     * One clock drives every animation. Left alone, WebKit repaints the whole SVG 60 times a second just for the
+     * idle float; stepping the animations ourselves at 10–30 fps cuts Wingy's CPU use by more than half and still
+     * looks smooth at this size. (The window itself still flies at 60 fps; that's native.)
+     */
+    _startClock() {
+      clearInterval(this._clock);
+      const fps = this._fps();
+      let last = performance.now();
+      this._clock = setInterval(() => {
+        if (this._fps() !== fps) { this._startClock(); return; }
+        const now = performance.now(), dt = Math.min(100, now - last);
+        last = now;
+        for (const an of document.getAnimations()) {
+          if (an.playState === 'running') an.pause();          // take it off the browser's 60 fps clock
+          else if (an.playState !== 'paused') continue;
+          const end = an.effect && an.effect.getComputedTiming().endTime;
+          const t = (an.currentTime || 0) + dt;
+          if (end != null && end !== Infinity && t >= end) an.finish(); else an.currentTime = t;
+        }
+        this._frame();
+      }, 1000 / fps);
+    }
+
     _frame() {
       if (this._dead) return;
       const t = performance.now() / 1000;
@@ -707,15 +596,17 @@
       if (speed > 220 && !m && a !== 'sleeping') { tx = this.vel.x / speed * 0.85; ty = -this.vel.y / speed * 0.6; } // look where it's flying
       if (this.o.still) { tx = 0; ty = 0; }
 
-      const k = a === 'coding' && !m ? 0.12 : 0.09;
+      const f = 30 / this._fps();                     // smoothing below is tuned per 30 fps frame
+      const k = 1 - Math.pow(1 - (a === 'coding' && !m ? 0.23 : 0.17), f);
       this.lookCur.x += (tx - this.lookCur.x) * k;
       this.lookCur.y += (ty - this.lookCur.y) * k;
-      this.face.style.transform = `translate(${(this.lookCur.x * 20).toFixed(2)}px,${(this.lookCur.y * 15).toFixed(2)}px)`;
+      const face = `translate(${(this.lookCur.x * 20).toFixed(1)}px,${(this.lookCur.y * 15).toFixed(1)}px)`;
+      if (face !== this._faceT) { this._faceT = face; this.face.style.transform = face; }
 
       const targetTilt = clamp(this.vel.x * 0.03, -12, 12);
-      this.tiltCur += (targetTilt - this.tiltCur) * 0.08;
-      this.tilt.style.transform = `rotate(${this.tiltCur.toFixed(2)}deg)`;
-      requestAnimationFrame(() => this._frame());
+      this.tiltCur += (targetTilt - this.tiltCur) * (1 - Math.pow(0.85, f));
+      const tilt = `rotate(${this.tiltCur.toFixed(1)}deg)`;
+      if (tilt !== this._tiltT) { this._tiltT = tilt; this.tilt.style.transform = tilt; }
     }
 
     _moodFx(m) {
