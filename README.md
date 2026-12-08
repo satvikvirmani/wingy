@@ -2,9 +2,9 @@
 
 A little animated companion for your Mac. Wingy flies around your screen and reacts to what you do: headphones for music, popcorn for YouTube, a tiny laptop when you code, a nap when you step away.
 
-[![Watch the 20-second Wingy video](https://raw.githubusercontent.com/satvikvirmani/wingy/main/docs/video/wingy.jpg)](https://satvikvirmani.github.io/wingy/video/wingy.mp4)
+[![Watch the 40-second Wingy video](https://raw.githubusercontent.com/satvikvirmani/wingy/main/docs/video/wingy.jpg)](https://satvikvirmani.github.io/wingy/video/wingy.mp4)
 
-▶ [Watch the 20-second video](https://satvikvirmani.github.io/wingy/video/wingy.mp4)
+▶ [Watch the 40-second video](https://satvikvirmani.github.io/wingy/video/wingy.mp4)
 
 **[Download Wingy with chat](https://github.com/satvikvirmani/wingy/releases/download/v1.0.0-full/Wingy-Full-1.0.0.zip)** · [Wingy Lite](https://github.com/satvikvirmani/wingy/releases/tag/v1.0.0) · [Website](https://satvikvirmani.github.io/wingy/)
 
