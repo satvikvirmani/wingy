@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var stage: Stage!
@@ -188,6 +189,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sizeItem.submenu = sizeMenu
         menu.addItem(sizeItem)
 
+        let login = ClosureMenuItem("Open at login") { [weak self] in
+            let service = SMAppService.mainApp
+            do {
+                if service.status == .enabled { try service.unregister() } else { try service.register() }
+            } catch {
+                NSLog("Wingy: couldn't change the login item: %@", error.localizedDescription)
+            }
+            self?.rebuildMenu()
+        }
+        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        menu.addItem(login)
+
         menu.addItem(ClosureMenuItem("Call Wingy over", key: "w") { [weak self] in
             self?.mover.summon()
             self?.stage.js("W.say('yoo-hoo!')")
@@ -196,6 +209,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             self.mover.hidden.toggle()
             if self.mover.hidden { self.stage.panel.orderOut(nil) } else { self.stage.panel.orderFrontRegardless() }
+            self.stage.js("W.setPaused(\(self.mover.hidden))")
             self.rebuildMenu()
         })
         #if !NO_CHAT

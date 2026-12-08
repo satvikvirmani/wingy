@@ -8,7 +8,8 @@ enum Energy: String, CaseIterable {
 }
 
 /// Flies the Wingy window around the screen, handles click / drag / shake, and feeds the cursor position to the
-/// eyes. Runs on a 60 Hz timer on the main run loop.
+/// eyes. Ticks at 60 Hz while flying, being dragged or with the cursor close by, and drops to 10 Hz while resting
+/// so an idle Wingy costs almost nothing.
 ///
 /// Movement is a little planner: Wingy rests for a moment, then picks a maneuver (cruise, hop, loop, zigzag, dash,
 /// figure-8, peek from the screen edge, chase the cursor) and flies it as a path of waypoints. While doing something
@@ -45,6 +46,7 @@ final class Mover {
     private var loose = false          // allows tucking half off-screen (peeking)
     private var lastTick = CACurrentMediaTime()
     private var timer: Timer?
+    private var fast = false
 
     // drag & clicks
     private var dragging = false
@@ -60,6 +62,7 @@ final class Mover {
     private var lastLook = CGPoint(x: 9, y: 9)
     private var lastLookSent: CFTimeInterval = 0
     private var lastVelSent = CGVector(dx: 999, dy: 999)
+    private var lastVelTime: CFTimeInterval = 0
     private var lastMouse = CGPoint.zero
     private var curiousCooldown: CFTimeInterval = 0
 
@@ -88,9 +91,7 @@ final class Mover {
         let frame = screenFrame()
         pos = clamp(perch ?? defaultPerch(frame), frame)
         stage.panel.setFrameOrigin(pos)
-        let t = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in self?.tick() }
-        RunLoop.main.add(t, forMode: .common)
-        timer = t
+        schedule(fast: true)
 
         NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
             guard let self, event.window === self.stage.panel else { return event }
@@ -118,28 +119,50 @@ final class Mover {
 
     // MARK: - loop
 
+    private func schedule(fast: Bool) {
+        timer?.invalidate()
+        let t = Timer(timeInterval: fast ? 1.0 / 60.0 : 0.1, repeats: true) { [weak self] _ in self?.tick() }
+        t.tolerance = fast ? 0.002 : 0.03
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+        self.fast = fast
+    }
+
     private func tick() {
         let now = CACurrentMediaTime()
         let dt = CGFloat(min(0.05, now - lastTick))
         lastTick = now
         let mouse = NSEvent.mouseLocation
+        if hidden && !dragging {
+            if fast { schedule(fast: false) }
+            return
+        }
         let before = pos
 
         if dragging {
             drag(mouse: mouse, dt: dt, now: now)
-        } else if !hidden {
+        } else {
             steer(dt: dt, now: now, mouse: mouse)
         }
         if pos != before { stage.panel.setFrameOrigin(pos) }
 
         let cf = charFrame
         let hit = cf.insetBy(dx: cf.width * 0.22, dy: cf.height * 0.1)
-        let wantsMouse = !hidden && (dragging || hit.contains(mouse))
+        let wantsMouse = dragging || hit.contains(mouse)
         if stage.panel.ignoresMouseEvents == wantsMouse { stage.panel.ignoresMouseEvents = !wantsMouse }
 
         feedEyes(mouse: mouse, now: now)
-        let v = CGVector(dx: (vel.dx / 8).rounded() * 8, dy: (vel.dy / 8).rounded() * 8)
-        if v != lastVelSent { lastVelSent = v; stage.js("W.setVelocity(\(Int(v.dx)),\(Int(v.dy)))") }
+        // Velocity only tilts the body, so ~30 updates a second in coarse steps is plenty.
+        let v = CGVector(dx: (vel.dx / 16).rounded() * 16, dy: (vel.dy / 16).rounded() * 16)
+        if v != lastVelSent && (now - lastVelTime > 1.0 / 30.0 || v == .zero) {
+            lastVelSent = v
+            lastVelTime = now
+            stage.js("W.setVelocity(\(Int(v.dx)),\(Int(v.dy)))")
+        }
+
+        let near = hypot(mouse.x - cf.midX, mouse.y - cf.midY) < 320
+        let busy = dragging || !path.isEmpty || now < chaseUntil || hypot(vel.dx, vel.dy) > 2 || near
+        if busy != fast { schedule(fast: busy) }
     }
 
     private func steer(dt: CGFloat, now: CFTimeInterval, mouse: CGPoint) {

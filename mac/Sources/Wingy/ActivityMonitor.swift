@@ -1,7 +1,7 @@
 import AppKit
 import QuartzCore
 
-/// Polls what's on screen every 1.5s and reports a debounced `Snapshot`.
+/// Polls what's on screen every 2s (and right away on app switches) and reports a debounced `Snapshot`.
 ///
 /// Signals used: the frontmost app, the active browser tab (AppleScript, needs Automation permission once per
 /// browser), whether Spotify / Music is playing (AppleScript, only asked if the app is already running so we never
@@ -24,7 +24,7 @@ final class ActivityMonitor {
     private var pollAgain = false
 
     func start() {
-        timer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in self?.poll() }
+        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.poll() }
         // React right away instead of waiting for the next poll: app switches, and Apple Music play/pause/track changes.
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in self?.poll() }
         DistributedNotificationCenter.default().addObserver(forName: NSNotification.Name("com.apple.Music.playerInfo"), object: nil, queue: .main) { [weak self] _ in self?.poll() }
@@ -179,7 +179,7 @@ final class ActivityMonitor {
         return c.isEmpty ? nil : c
     }
 
-    /// Debounce: a new activity must be seen on two polls in a row (~3s) so quick ⌘-Tabs don't make Wingy flicker.
+    /// Debounce: a new activity must be seen on two polls in a row (~4s) so quick ⌘-Tabs don't make Wingy flicker.
     /// Waking from a nap is instant.
     private func consider(_ snap: Snapshot, idle: TimeInterval) {
         let changed = snap.activity != current.activity || snap.music != current.music

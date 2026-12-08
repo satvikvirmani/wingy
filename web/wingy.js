@@ -10,6 +10,7 @@
  *   W.sing('a lyric line', ms)    // speech-bubble karaoke for one line; W.sing(null) hides it
  *   W.look(x, y)                  // -1..1, where the cursor is relative to Wingy's face
  *   W.setVelocity(vx, vy)         // window velocity in pt/s, tilts the body while flying
+ *   W.setPaused(true|false)       // freeze everything while hidden
  */
 (function (global) {
   'use strict';
@@ -76,12 +77,11 @@
   <clipPath id="wh${id}"><path d="${HEAD}"/></clipPath>
   <radialGradient id="gt${id}"><stop offset="0" class="gs-tv"/><stop offset=".55" class="gs-tv" stop-opacity=".45"/><stop offset="1" class="gs-tv" stop-opacity="0"/></radialGradient>
   <radialGradient id="gs${id}"><stop offset="0" class="gs-sc"/><stop offset=".6" class="gs-sc" stop-opacity=".4"/><stop offset="1" class="gs-sc" stop-opacity="0"/></radialGradient>
-  <filter id="wb${id}" x="-40%" y="-120%" width="180%" height="340%"><feGaussianBlur stdDeviation="10"/></filter>
 </defs>
 <g class="w-tilt"><g class="w-react">
   <g class="w-rig">
     <g class="w-halo-wrap"><g class="w-halo">
-      <path class="halo-glow" d="${HALO}" filter="url(#wb${id})"/>
+      <path class="halo-glow" d="${HALO}"/>
       <path class="halo" d="${HALO}"/>
     </g></g>
     <g class="w-body">
@@ -304,6 +304,8 @@
     scared: ['gasp', ['eek!']], aww: ['aww', ['aww!']], combo: ['chirp', []], held: ['boing', ['whoa!', 'wheee!']],
   };
 
+  /** Animation frame rates: lively moments, calm activities, asleep. */
+  const FPS = { lively: 30, calm: 20, asleep: 10 };
   let uid = 0;
 
   class Wingy {
@@ -342,7 +344,7 @@
       if (!this.o.static) {
         this._blinkLoop();
         this._tickId = setInterval(() => this._tick(), 200);
-        this._frame();
+        this._startClock();
       }
       if (this.o.pointer) {
         this._onPtr = (e) => {
@@ -487,6 +489,16 @@
 
     setVelocity(vx, vy) { this.vel.x = +vx || 0; this.vel.y = +vy || 0; }
 
+    /** Stop all animation work while Wingy is hidden (and start it again). */
+    setPaused(on) {
+      on = !!on;
+      if (on === !!this._paused || this.o.static) return;
+      this._paused = on;
+      this.el.classList.toggle('is-paused', on);
+      if (on) { clearInterval(this._clock); clearInterval(this._tickId); }
+      else { this._tickId = setInterval(() => this._tick(), 200); this._startClock(); }
+    }
+
     /** Sound mode on/off (off by default). */
     setSound(on) { this.soundOn = !!on; if (on) Sfx.init(); }
 
@@ -515,6 +527,7 @@
     destroy() {
       this._dead = true;
       clearInterval(this._tickId);
+      clearInterval(this._clock);
       this._timers.forEach(clearTimeout);
       if (this._onPtr) window.removeEventListener('pointermove', this._onPtr);
     }
@@ -687,6 +700,38 @@
       if (performance.now() > this._nextEvent) { this._runEvent(); this._scheduleEvent(); }
     }
 
+    /** Frame rate for what Wingy is doing right now. */
+    _fps() {
+      const flying = Math.hypot(this.vel.x, this.vel.y) > 120;
+      if (this.mood || flying || this._phonesOn() || this.el.dataset.don || this.el.dataset.doff || this.el.dataset.singing || this.el.dataset.chat) return FPS.lively;
+      if (this.act === 'sleeping' || this.act === 'drowsy') return FPS.asleep;
+      return FPS.calm;
+    }
+
+    /**
+     * One clock drives every animation. Left alone, WebKit repaints the whole SVG 60 times a second just for the
+     * idle float; stepping the animations ourselves at 10-30 fps cuts Wingy's CPU use by more than half and still
+     * looks smooth at this size. (The window itself still flies at 60 fps; that's native.)
+     */
+    _startClock() {
+      clearInterval(this._clock);
+      const fps = this._fps();
+      let last = performance.now();
+      this._clock = setInterval(() => {
+        if (this._fps() !== fps) { this._startClock(); return; }
+        const now = performance.now(), dt = Math.min(100, now - last);
+        last = now;
+        for (const an of this.el.getAnimations({ subtree: true })) {
+          if (an.playState === 'running') an.pause();          // take it off the browser's 60 fps clock
+          else if (an.playState !== 'paused') continue;
+          const end = an.effect && an.effect.getComputedTiming().endTime;
+          const t = (an.currentTime || 0) + dt;
+          if (end != null && end !== Infinity && t >= end) an.finish(); else an.currentTime = t;
+        }
+        this._frame();
+      }, 1000 / fps);
+    }
+
     _frame() {
       if (this._dead) return;
       const t = performance.now() / 1000;
@@ -707,15 +752,17 @@
       if (speed > 220 && !m && a !== 'sleeping') { tx = this.vel.x / speed * 0.85; ty = -this.vel.y / speed * 0.6; } // look where it's flying
       if (this.o.still) { tx = 0; ty = 0; }
 
-      const k = a === 'coding' && !m ? 0.12 : 0.09;
+      const f = 30 / this._fps();                     // smoothing below is tuned per 30 fps frame
+      const k = 1 - Math.pow(1 - (a === 'coding' && !m ? 0.23 : 0.17), f);
       this.lookCur.x += (tx - this.lookCur.x) * k;
       this.lookCur.y += (ty - this.lookCur.y) * k;
-      this.face.style.transform = `translate(${(this.lookCur.x * 20).toFixed(2)}px,${(this.lookCur.y * 15).toFixed(2)}px)`;
+      const face = `translate(${(this.lookCur.x * 20).toFixed(1)}px,${(this.lookCur.y * 15).toFixed(1)}px)`;
+      if (face !== this._faceT) { this._faceT = face; this.face.style.transform = face; }
 
       const targetTilt = clamp(this.vel.x * 0.03, -12, 12);
-      this.tiltCur += (targetTilt - this.tiltCur) * 0.08;
-      this.tilt.style.transform = `rotate(${this.tiltCur.toFixed(2)}deg)`;
-      requestAnimationFrame(() => this._frame());
+      this.tiltCur += (targetTilt - this.tiltCur) * (1 - Math.pow(0.85, f));
+      const tilt = `rotate(${this.tiltCur.toFixed(1)}deg)`;
+      if (tilt !== this._tiltT) { this._tiltT = tilt; this.tilt.style.transform = tilt; }
     }
 
     _moodFx(m) {

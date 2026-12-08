@@ -111,11 +111,11 @@ enum LyricsService {
 final class Singer {
     private let stage: Stage
     var enabled: Bool {
-        didSet { UserDefaults.standard.set(enabled, forKey: "singAlong"); if !enabled { hush() } }
+        didSet { UserDefaults.standard.set(enabled, forKey: "singAlong"); if !enabled { hush() }; updateTimer() }
     }
     /// True while Wingy is in the music activity.
     var active = false {
-        didSet { if active != oldValue { lastIndex = -2; if !active { hush() } } }
+        didSet { if active != oldValue { lastIndex = -2; if !active { hush() }; updateTimer() } }
     }
     private(set) var status = ""
 
@@ -130,9 +130,20 @@ final class Singer {
     init(stage: Stage) {
         self.stage = stage
         enabled = UserDefaults.standard.object(forKey: "singAlong") as? Bool ?? true
-        let t = Timer(timeInterval: 0.12, repeats: true) { [weak self] _ in self?.tick() }
-        RunLoop.main.add(t, forMode: .common)
-        timer = t
+    }
+
+    /// The lyric clock only runs while Wingy is in music mode with sing-along on.
+    private func updateTimer() {
+        let want = active && enabled
+        if want, timer == nil {
+            let t = Timer(timeInterval: 0.12, repeats: true) { [weak self] _ in self?.tick() }
+            t.tolerance = 0.03
+            RunLoop.main.add(t, forMode: .common)
+            timer = t
+        } else if !want {
+            timer?.invalidate()
+            timer = nil
+        }
     }
 
     func update(_ np: NowPlaying?) {

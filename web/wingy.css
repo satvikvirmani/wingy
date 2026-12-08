@@ -10,15 +10,17 @@
 
 /* ---------- paint ---------- */
 .w-head, .ink { fill: var(--ink); }
-/* hands get a hairline of warm grey so they still read when they cross the black body */
-.hand { fill: var(--ink); stroke: #4a3a33; stroke-width: 5; stroke-linejoin: round; }
+/* light rim so the black silhouette reads on dark wallpapers (a stroke, not a filter: no per-frame blur) */
+.w-head { stroke: rgba(255,244,232,.75); stroke-width: 14; stroke-linejoin: round; paint-order: stroke; }
+/* hands get the same light rim, so they read on dark wallpapers and where they cross the black body */
+.hand { fill: var(--ink); stroke: rgba(255,244,232,.7); stroke-width: 12; stroke-linejoin: round; paint-order: stroke; }
 .cream { fill: var(--cream); } .gold { fill: var(--gold); } .gold-d { fill: var(--gold-d); } .red { fill: var(--red); }
 .ink-line { fill: none; stroke: var(--ink); stroke-width: 7; stroke-linecap: round; }
 .ink-line.thin { stroke-width: 5; }
 .cream-line { fill: none; stroke: var(--cream); stroke-width: 12; stroke-linecap: round; }
 .gold-line { fill: none; stroke: var(--gold); stroke-width: 16; stroke-linecap: round; }
 .halo { fill: none; stroke: var(--ink); stroke-width: 15; stroke-linecap: round; }
-.halo-glow { fill: none; stroke: var(--gold); stroke-width: 30; stroke-linecap: round; opacity: 0; }
+.halo-glow { fill: none; stroke: var(--gold); stroke-width: 34; stroke-linecap: round; stroke-opacity: .55; opacity: 0; }
 .earring { fill: none; stroke: var(--gold); stroke-width: 8; stroke-linecap: round; }
 .mini-halo { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
 .stripe { fill: none; stroke: var(--red); stroke-width: 13; }
@@ -91,7 +93,7 @@
 .p-bowl { display: none !important; }
 .wingy[data-act=watching][data-genre=food] .p-bowl { display: inline !important; }
 .wingy[data-act=watching][data-genre=food] .p-popcorn { display: none !important; }
-.wingy[data-genre=scary] .gs-tv { animation: none; stop-color: #9FB8FF; }
+.wingy[data-act=watching][data-genre=scary] .gs-tv { animation: none; stop-color: #9FB8FF; }
 .wingy[data-act=watching][data-genre=music] .w-rig { animation: w-headbob calc(var(--beat) * 2) ease-in-out infinite; }
 .acc-glasses rect { fill: rgba(238,232,224,.14); stroke: var(--gold); stroke-width: 7; }
 .acc-glasses path { fill: none; stroke: var(--gold); stroke-width: 7; stroke-linecap: round; }
@@ -105,7 +107,9 @@
 .wingy[data-act=sleeping] .prop[data-for~=sleeping] { display: inline; }
 
 .glow { opacity: 0; }
-.gs-tv { stop-color: var(--screen); animation: w-tv-stop 6s linear infinite; }
+.gs-tv { stop-color: var(--screen); }
+/* only cycle the TV glow while it's on screen: an animated gradient stop repaints the whole SVG every frame */
+.wingy[data-act=watching] .gs-tv { animation: w-tv-stop 6s linear infinite; }
 .gs-sc { stop-color: var(--glow-c, var(--screen)); }
 .wingy.is-still .w-rig, .wingy.is-still .w-react, .wingy.is-still .w-hand .bob { animation: none; }
 
@@ -242,6 +246,8 @@
 /* chat buddy: a slow cyan halo pulse means "I'm listening"; looking up while thinking */
 .wingy[data-chat=listening] .halo-glow, .wingy[data-chat=thinking] .halo-glow { stroke: var(--screen); animation: w-glow 2.4s ease-in-out infinite; }
 .wingy[data-chat=thinking] .w-halo { animation: w-halo-spin 1.4s ease-in-out infinite; }
+/* hidden: freeze every animation so a hidden Wingy costs nothing */
+.wingy.is-paused, .wingy.is-paused * { animation-play-state: paused !important; }
 
 /* ---------- moods (override activities) ---------- */
 .wingy[data-mood=happy] .w-react { animation: w-jump .9s cubic-bezier(.3,.7,.4,1); }
