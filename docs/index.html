@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="round" data-buttons="arrow" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wingy: a little desktop companion for your Mac</title>
+<meta name="description" content="Wingy flies around your Mac's screen and reacts to what you do: headphones for music, popcorn for YouTube, a nap when you step away. Free for macOS 13 and later.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Wingy: a little desktop companion for your Mac">
+<meta property="og:description" content="Headphones for music, popcorn for YouTube, a nap when you step away. Free for macOS 13 and later.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f3ece3">
+<!-- <link rel="canonical" href="https://satvikvirmani.github.io/wingy/"> once GitHub Pages is on -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #f3ece3; --p-surface: #e8ded2; --p-ink: #151110; --p-muted: #605a56;
+  --p-accent: #c8432f; --p-accent-ink: #ffffff; --p-action: #c8432f; --p-action-ink: #ffffff;
+  --p-inv-bg: #151110; --p-inv-surface: #211d1c; --p-inv-ink: #f3ece3; --p-inv-muted: #96908a;
+  --p-inv-accent: #c8432f; --p-inv-accent-ink: #ffffff; --p-inv-action: #c8432f; --p-inv-action-ink: #ffffff;
+  --font-display: "Familjen Grotesk", system-ui, sans-serif;
+  --font-text: "Familjen Grotesk", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="wingy/wingy.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/line-carries-colour/moment.js">
+<!-- page CSS: the live character inside its visuals -->
+<style>
+  /* the hero stage holds the live character (an SVG rig) in place of a render: same head row as a product render */
+  @media (min-width: 1024px) {
+    .hero--product:has(.hero__stage > .live) .hero__head { grid-template-rows: auto auto; row-gap: var(--s-5); }
+    .hero--product:has(.hero__stage > .live) .hero__head > :first-child { display: contents; }
+    .hero--product:has(.hero__stage > .live) .hero__head h1 { grid-column: 1 / span 7; grid-row: 1 / span 2; align-self: end; margin: 0; }
+    .hero--product:has(.hero__stage > .live) .hero__head .hero__lead { grid-column: 9 / -1; grid-row: 1; align-self: end; margin: 0; max-width: none; }
+    .hero--product:has(.hero__stage > .live) .hero__head > .btn-row { grid-column: 9 / -1; grid-row: 2; justify-content: flex-start; }
+  }
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .hero--product:has(.hero__stage > .live) .hero__head h1 { grid-column: 1 / span 6; }
+    .hero--product:has(.hero__stage > .live) .hero__head .hero__lead,
+    .hero--product:has(.hero__stage > .live) .hero__head > .btn-row { grid-column: 7 / -1; }
+  }
+  .hero__stage > .live { position: absolute; inset: 4% 0 2%; cursor: pointer; }
+  .panel > .live { position: absolute; inset: 8% 0 4%; }
+  .menu-card .panel > .live { inset: 6% 0; }
+  #reactions .panel { --p-h: 250px; background: var(--p-surface); }
+  @media (max-width: 639px) { #reactions .panel { --p-h: 180px; } main .hero--product .hero__stage { min-height: 150px; aspect-ratio: 4 / 3; } }
+  #download .panel { --p-h: 176px; margin-block: var(--s-4); }
+  .install { margin-top: var(--s-8); row-gap: var(--s-3); }
+  .install h3 { margin: 0; }
+  .install p { margin: 0; }
+  .close__word { padding-bottom: .12em; line-height: 1.05; }
+  /* the menu-bar visual: a slice of a Mac desktop with Wingy's own menu, drawn in HTML */
+  .desk { position: relative; min-height: 560px; border-radius: var(--r-lg); overflow: hidden;
+    background: radial-gradient(120% 90% at 20% 0%, #e7b9a6, #c8432f 55%, #7b2a1f); font: 13px/1.25 -apple-system, "SF Pro Text", system-ui, sans-serif; }
+  .desk__bar { display: flex; align-items: center; gap: 18px; height: 28px; padding: 0 14px; background: rgb(255 255 255 / .55); color: #1d1d1f; }
+  .desk__apple { width: 12px; height: 14px; background: #1d1d1f; border-radius: 6px 6px 5px 5px; }
+  .desk__spacer { flex: 1; }
+  .desk__icon { width: 20px; height: 18px; border-radius: 4px; box-shadow: 0 0 0 4px rgb(0 0 0 / .14); }
+  .desk__menu { position: absolute; top: 32px; right: 64px; width: 300px; margin: 0; padding: 5px; list-style: none; border-radius: 10px;
+    background: rgb(246 244 242 / .96); color: #1d1d1f; box-shadow: 0 0 0 .5px rgb(0 0 0 / .2), 0 12px 32px rgb(0 0 0 / .28); }
+  .desk__menu li { display: flex; align-items: center; padding: 4px 10px 4px 24px; border-radius: 5px; position: relative; }
+  .desk__menu li.on::before { content: "✓"; position: absolute; left: 8px; font-size: 12px; }
+  .desk__menu li.sub::after { content: "›"; margin-left: auto; font-size: 15px; color: #6e6e73; }
+  .desk__menu li.is-dim { color: #8e8e93; padding-left: 10px; }
+  .desk__menu li.sep { height: 1px; padding: 0; margin: 5px 10px; background: rgb(0 0 0 / .1); }
+  .desk__menu kbd { margin-left: auto; font: inherit; color: #8e8e93; }
+  .desk__menu li:nth-child(11) { background: #2f6fde; color: #fff; }
+  .desk__menu li:nth-child(11) kbd { color: rgb(255 255 255 / .8); }
+  .desk__wingy { position: absolute; left: 6%; bottom: 4%; width: 46%; aspect-ratio: 5 / 4; }
+  @media (max-width: 1023px) { .desk { min-height: 520px; margin-top: var(--s-7); } .desk__menu { right: 16px; } .desk__wingy { width: 56%; } }
+  @media (max-width: 639px) { .desk { min-height: 460px; } .desk__menu { width: 250px; font-size: 12px; } .desk__bar span:not(.desk__apple):not(:last-child) { display: none; } }
+</style>
+</head>
+<body>
+<!-- type: software (a free macOS app)
+     deal: hero product (the live character on the stage), nav cards, close word, footer dark, rhythm space, buttons arrow,
+     mark: the client's own logo (Wingy's head), palette: brand (the app's own red card, black ink and cream from its art),
+     type familjen, grounds none
+     moments: line-carries-colour on #download (it moves to the dark ground the downloads sit on) -->
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><img src="favicon.svg" width="26" height="24" alt="" aria-hidden="true">Wingy</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="#reactions">Reactions <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <a class="menu-card span-4" href="#reactions">
+              <div class="panel"><div class="live" data-wingy="watching" data-genre="food" data-static="1" role="img" aria-label="Wingy with a bowl of ramen in front of a TV"></div></div>
+              <span class="t-card">YouTube</span>
+              <span class="t-small muted">Guesses the genre from the tab title</span>
+            </a>
+            <a class="menu-card span-4" href="#reactions">
+              <div class="panel"><div class="live" data-wingy="music" data-static="1" role="img" aria-label="Wingy wearing headphones"></div></div>
+              <span class="t-card">Apple Music</span>
+              <span class="t-small muted">Sings the chorus of the playing song</span>
+            </a>
+            <a class="menu-card span-4" href="#reactions">
+              <div class="panel"><div class="live" data-wingy="sleeping" data-static="1" role="img" aria-label="Wingy asleep"></div></div>
+              <span class="t-card">Away from the keyboard</span>
+              <span class="t-small muted">Naps after 75 seconds</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#download">Downloads</a></div>
+      <div class="nav__item"><a class="nav__link" href="#privacy">Privacy</a></div>
+      <div class="nav__item"><a class="nav__link" href="#install">Install</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="https://github.com/satvikvirmani/wingy">Source</a>
+      <a class="btn btn--primary" href="#download">Download Wingy</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--product" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text hero__in">
+      <div class="hero__head">
+        <div>
+          <h1 id="hero-h">A little desktop companion for your Mac</h1>
+          <p class="hero__lead">Wingy flies around your screen and reacts to what you do: headphones for music, popcorn for YouTube, a nap when you step away. Free for macOS 13 and later.</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="#download">Download Wingy<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="#reactions">See the reactions</a>
+        </div>
+      </div>
+      <div class="hero__stage" data-ui-pause-host>
+        <div class="live" id="hero-wingy" role="img" aria-label="Wingy, a black spiky character with a halo and two cream eyes, floating; click it and it reacts"></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section g2" id="reactions" aria-labelledby="reactions-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="reactions-h">What Wingy reacts to. <span class="muted">It looks at the app in front every two seconds.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Watches YouTube with you</h3>
+            <p>Reads the tab title to guess the genre: ramen for a food video, sunglasses for travel.</p>
+            <div class="panel"><div class="live" data-wingy="watching" data-genre="food" data-react="yum" role="img" aria-label="Wingy eating ramen in front of a TV"></div></div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Wears headphones for Apple Music</h3>
+            <p>Sings the chorus of the song playing, line by line, from synced lyrics.</p>
+            <div class="panel"><div class="live" data-wingy="music" data-react="belt" role="img" aria-label="Wingy wearing headphones and bobbing its head"></div></div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Codes along in Xcode or VS Code</h3>
+          <p>Opens a tiny laptop when you code, finds a bug, then fixes it.</p>
+          <div class="panel"><div class="live" data-wingy="coding" data-react="idea" role="img" aria-label="Wingy typing on a tiny laptop"></div></div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Naps when you step away</h3>
+          <p>Gets drowsy after 30 seconds without input and falls asleep at 75. A nudge of the mouse wakes it.</p>
+          <div class="panel"><div class="live" data-wingy="sleeping" data-react="stretch" role="img" aria-label="Wingy asleep with z's floating up"></div></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="download" data-moment="line-carries-colour" data-moment-opts='{"from": "base"}' aria-labelledby="download-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="download-h">Wingy Lite and Wingy with chat</h2>
+        <p>Free universal apps for Apple silicon and Intel Macs.</p>
+      </div>
+      <div class="grid editions">
+        <article class="card span-6">
+          <h3>Wingy Lite</h3>
+          <p>Everything above at half the CPU of the full app. 340 KB.</p>
+          <div class="panel"><div class="live" data-wingy="gaming" data-react="excited" role="img" aria-label="Wingy holding a game controller"></div></div>
+          <a class="btn btn--primary" href="https://github.com/satvikvirmani/wingy/releases/download/v1.0.0/Wingy-Lite-1.0.0.zip">Download Wingy<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+        </article>
+        <article class="card span-6">
+          <h3>Wingy with chat</h3>
+          <p>Adds sound effects and a voice chat friend run by a local model in Ollama.</p>
+          <div class="panel"><div class="live" data-wingy="chatting" data-react="laugh" role="img" aria-label="Wingy talking with a speech bubble"></div></div>
+          <a class="btn btn--secondary" href="https://github.com/satvikvirmani/wingy/releases/download/v1.0.0-full/Wingy-Full-1.0.0.zip">Download Wingy with chat</a>
+        </article>
+      </div>
+      <div class="grid install" id="install">
+        <h3 class="span-12">Install in three steps</h3>
+        <p class="span-4"><b>1.</b> Unzip it and drag Wingy into Applications.</p>
+        <p class="span-4"><b>2.</b> Right-click Wingy and choose Open. It isn't notarized yet.</p>
+        <p class="span-4"><b>3.</b> Allow Automation when asked, then find Wingy in the menu bar.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="privacy" aria-labelledby="privacy-h">
+    <div class="wrap grid grid--top">
+      <div class="span-5">
+        <div class="section-head">
+          <h2 id="privacy-h">What Wingy reads on your Mac</h2>
+          <p>Nothing is stored. Only a song's title and artist leave the Mac, sent to lrclib.net for lyrics.</p>
+        </div>
+        <ul class="rows">
+          <li><span class="rows__name">The app in front</span><p>Every two seconds and on each app switch.</p></li>
+          <li><span class="rows__name">The browser tab</span><p>Its address and title in Safari or Chrome, with your permission.</p></li>
+          <li><span class="rows__name">The song playing</span><p>Title, artist and position from Apple Music.</p></li>
+          <li><span class="rows__name">Your voice, in the chat app</span><p>Transcribed on the Mac, answered on 127.0.0.1, wiped when chat stops.</p></li>
+        </ul>
+      </div>
+      <div class="span-7 start-6 desk" data-visual role="img" aria-label="A Mac desktop with Wingy's menu open in the menu bar, its status line reading Watching, Safari, youtube.com, food, and Wingy below it eating ramen in front of a TV">
+        <div class="desk__bar" aria-hidden="true"><span class="desk__apple"></span><b>Safari</b><span>File</span><span>Edit</span><span>View</span><span class="desk__spacer"></span><img class="desk__icon" src="favicon.svg" alt=""><span>Tue 9:41</span></div>
+        <ul class="desk__menu" aria-hidden="true">
+          <li class="is-dim">Watching — Safari · youtube.com · food</li>
+          <li class="sep"></li>
+          <li class="on">Follow my screen</li>
+          <li class="sub">Preview animation</li>
+          <li class="sep"></li>
+          <li class="on">Roam around when idle</li>
+          <li class="sub">Energy</li>
+          <li class="on">Sing along with Apple Music</li>
+          <li class="sub">Size</li>
+          <li>Open at login</li>
+          <li>Call Wingy over<kbd>⌘W</kbd></li>
+          <li>Hide Wingy<kbd>⌘H</kbd></li>
+          <li class="sep"></li>
+          <li>Quit Wingy<kbd>⌘Q</kbd></li>
+        </ul>
+        <div class="live desk__wingy" data-wingy="watching" data-genre="food" data-react="yum" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Download Wingy for your Mac</h2><p class="t-lead">Free, for macOS 13 and later, on Apple silicon and Intel.</p></div>
+        <a class="btn btn--primary" href="#download">Download Wingy<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">Wingy</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><img src="favicon.svg" width="26" height="24" alt="" aria-hidden="true">Wingy</a>
+          <p class="footer__lede">An animated companion that lives in your Mac's menu bar.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Wingy</h3><ul><li><a href="#reactions">Reactions</a></li><li><a href="#download">Downloads</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Help</h3><ul><li><a href="#install">Install</a></li><li><a href="#privacy">Privacy</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Editions</h3><ul><li><a href="https://github.com/satvikvirmani/wingy/tree/main">Lite</a></li><li><a href="https://github.com/satvikvirmani/wingy/tree/chat-and-sound">With chat</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Code</h3><ul><li><a href="https://github.com/satvikvirmani/wingy">Source</a></li><li><a href="https://github.com/satvikvirmani/wingy/releases">Releases</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Wingy</span>
+        <div class="socials"></div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script src="wingy/wingy.js"></script>
+<script type="module" src="wingy/page.js"></script>
+</body>
+</html>

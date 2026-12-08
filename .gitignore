@@ -2,3 +2,7 @@ build/
 mac/.build/
 .claude/
 .DS_Store
+
+# landing-page checker output
+docs/.taste-skill/
+docs/shots/

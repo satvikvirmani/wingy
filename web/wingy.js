@@ -565,7 +565,7 @@
         if (this._fps() !== fps) { this._startClock(); return; }
         const now = performance.now(), dt = Math.min(100, now - last);
         last = now;
-        for (const an of document.getAnimations()) {
+        for (const an of this.el.getAnimations({ subtree: true })) {
           if (an.playState === 'running') an.pause();          // take it off the browser's 60 fps clock
           else if (an.playState !== 'paused') continue;
           const end = an.effect && an.effect.getComputedTiming().endTime;
