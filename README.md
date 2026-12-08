@@ -27,7 +27,7 @@ Pick Lite unless you want to talk to Wingy.
 
 - **YouTube and video:** watches TV with popcorn and guesses the genre from the tab title: ramen for food, sunglasses for travel, a blanket for scary, and more.
 - **Apple Music:** puts headphones on and sings the song's chorus line by line from synced lyrics.
-- **Coding** (Xcode, VS Code, Terminal and others): opens a tiny laptop, finds a bug, fixes it.
+- **Coding** (Xcode, VS Code, Terminal and others): opens its own tiny laptop and types along (it pretends to hit a bug, then cheers; it never touches your code).
 - **Working, browsing, gaming, meetings, chat apps:** each has its own prop and pose.
 - **Away from the keyboard:** gets drowsy after 30 seconds and falls asleep at 75. Move the mouse to wake it.
 
