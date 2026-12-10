@@ -43,6 +43,7 @@
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<script type="importmap">{ "imports": { "three": "./assets/three/three.module.min.js" } }</script>
 <link rel="modulepreload" href="assets/moments/moments.js">
 <link rel="modulepreload" href="assets/moments/lib.js">
 <link rel="modulepreload" href="assets/moments/line-carries-colour/moment.js">
@@ -91,6 +92,38 @@
   .desk__wingy { position: absolute; left: 6%; bottom: 4%; width: 46%; aspect-ratio: 5 / 4; }
   @media (max-width: 1023px) { .desk { min-height: 520px; margin-top: var(--s-7); } .desk__menu { right: 16px; } .desk__wingy { width: 56%; } }
   @media (max-width: 639px) { .desk { min-height: 460px; } .desk__menu { width: 250px; font-size: 12px; } .desk__bar span:not(.desk__apple):not(:last-child) { display: none; } }
+  /* the scroll story: a pinned 3D scene (wingy/scene3d.js) with lines that fade in over it */
+  main > section.story.story { height: 640vh; min-height: 0; padding: 0; display: block; }
+  main > section.story.story.story--static { height: auto; }
+  .story { position: relative; height: 640vh; background: radial-gradient(90% 70% at 70% 45%, #fbe3d6 0%, var(--bg) 60%); }
+  .story__pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+  .story__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .story__fallback { display: none; }
+  .story__line { position: absolute; left: 0; right: 0; top: calc(var(--nav, 64px) + 5vh); padding-inline: 6vw; text-align: center; opacity: 0; visibility: hidden; will-change: opacity, transform; }
+  .story__line--hero { top: 26vh; text-align: left; right: auto; max-width: min(46vw, 640px); padding-inline: 0; left: max(5vw, calc((100vw - 1280px) / 2)); }
+  .story__line--card { top: auto; bottom: 7vh; left: max(5vw, calc((100vw - 1280px) / 2)); right: auto; padding: 0; text-align: left; }
+  .story__line--card > div { padding: 28px 36px 32px; border-radius: 28px; background: rgb(251 247 241 / .82); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: 0 20px 60px rgb(60 20 10 / .18); }
+  .story__line--card .story__big { font-size: clamp(34px, 4.2vw, 64px); }
+  .story__line .btn-row { margin-top: var(--s-6, 28px); }
+  .story__line:not(.story__line--hero) .btn-row { justify-content: center; }
+  .story__kicker { margin: 0 0 14px; font: 500 15px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .story__big { margin: 0; font-weight: 400; font-size: clamp(44px, 6.6vw, 104px); line-height: 1; letter-spacing: -0.045em; color: var(--ink); }
+  .story__sub { margin: 22px 0 0; font-size: clamp(18px, 1.5vw, 22px); line-height: 1.45; color: var(--muted); max-width: 30em; }
+  .story--static { height: auto; }
+  .story--static .story__pin { position: relative; height: auto; display: grid; gap: 48px; padding: calc(var(--nav, 64px) + 8vh) 6vw 12vh; }
+  .story--static .story__canvas { display: none; }
+  .story--static .story__fallback { display: block; position: relative; width: min(520px, 80vw); aspect-ratio: 5 / 4; margin-inline: auto; }
+  .story--static .story__line { position: static; opacity: 1; visibility: visible; max-width: none; text-align: center; }
+  .story--static .story__line--hero .btn-row { justify-content: center; }
+  .story--static .story__line--hero .story__sub { margin-inline: auto; }
+  @media (max-width: 759px) {
+    .story__line--hero { top: calc(var(--nav, 64px) + 4vh); left: 6vw; right: 6vw; max-width: none; text-align: center; }
+    .story__line--hero .btn-row { justify-content: center; }
+    .story__line--hero .story__sub { margin-inline: auto; font-size: 17px; }
+    .story__line--card { left: 5vw; right: 5vw; bottom: 5vh; }
+    .story__line--card > div { padding: 20px 22px 24px; }
+  }
 </style>
 </head>
 <body>
@@ -141,22 +174,29 @@
 </header>
 
 <main id="top">
-  <section class="hero hero--product" data-enter aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text hero__in">
-      <div class="hero__head">
-        <div>
-          <h1 id="hero-h">A little desktop companion for your Mac</h1>
-          <p class="hero__lead">Wingy flies around your screen and reacts to what you do: headphones for music, popcorn for YouTube, a nap when you step away. Free for macOS 13 and later.</p>
-        </div>
+  <section class="story" aria-labelledby="hero-h">
+    <div class="story__pin">
+      <canvas class="story__canvas" aria-hidden="true"></canvas>
+      <div class="story__fallback live" data-wingy="idle" role="img" aria-label="Wingy, a black spiky character with a halo and two cream eyes"></div>
+      <div class="story__line story__line--hero" data-in="0" data-out="0.13">
+        <p class="story__kicker">Wingy for Mac</p>
+        <h1 id="hero-h" class="story__big">Meet Wingy.</h1>
+        <p class="story__sub">A little desktop companion that flies around your screen and reacts to what you do. Free for macOS 13 and later.</p>
         <div class="btn-row">
           <a class="btn btn--primary" href="#download">Download Wingy<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-          <a class="btn btn--secondary" href="video/wingy.mp4">Watch the 40-second video</a>
+          <a class="btn btn--secondary" href="video/wingy.mp4">Watch the film</a>
         </div>
       </div>
-      <div class="hero__stage" data-ui-pause-host>
-        <div class="live" id="hero-wingy" role="img" aria-label="Wingy, a black spiky character with a halo and two cream eyes, floating; click it and it reacts"></div>
+      <div class="story__line" data-in="0.15" data-out="0.32"><p class="story__big">It flies around<br>your screen.</p></div>
+      <div class="story__line" data-in="0.36" data-out="0.58"><p class="story__big">And lives on<br>your desktop.</p></div>
+      <div class="story__line story__line--card" data-in="0.6" data-out="0.7"><div><p class="story__kicker">YouTube</p><p class="story__big">Food video? Ramen.</p></div></div>
+      <div class="story__line story__line--card" data-in="0.7" data-out="0.8"><div><p class="story__kicker">Apple Music</p><p class="story__big">Headphones on.<br>Singing along.</p></div></div>
+      <div class="story__line story__line--card" data-in="0.8" data-out="0.9"><div><p class="story__kicker">Xcode</p><p class="story__big">Types along on its<br>own little laptop.</p></div></div>
+      <div class="story__line story__line--end" data-in="0.9" data-out="1">
+        <p class="story__big">Free. 340&nbsp;KB. Stores&nbsp;nothing.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="#download">Get your own Wingy<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
       </div>
-    </div></div>
+    </div>
   </section>
 
   <section class="section g2" id="reactions" aria-labelledby="reactions-h">
@@ -293,5 +333,6 @@
 <script type="module" src="assets/layout/layout.js"></script>
 <script src="wingy/wingy.js"></script>
 <script type="module" src="wingy/page.js"></script>
+<script type="module" src="wingy/scene3d.js"></script>
 </body>
 </html>
